@@ -1,13 +1,16 @@
 import io
 import json
+import re
 import tempfile
 import unittest
 import urllib.error
 from pathlib import Path
 from unittest import mock
 
+from agy_telegram_bridge import bot as bot_mod
 from agy_telegram_bridge import formatting as fmt
 from agy_telegram_bridge import notify, prompts
+from agy_telegram_bridge import system as sysinfo
 from agy_telegram_bridge.agent import read_new_steps
 from agy_telegram_bridge.config import ConfigError, Settings
 
@@ -23,7 +26,7 @@ class GfmToHtml(unittest.TestCase):
     def test_code_is_escaped_and_protected_from_markup(self):
         out = fmt.gfm_to_html("`**x** <y>`\n```py\nprint('<a>')\n```")
         self.assertIn("<code>**x** &lt;y&gt;</code>", out)
-        self.assertIn("<pre><code>print(&#x27;&lt;a&gt;&#x27;)</code></pre>", out)
+        self.assertIn('<pre><code class="language-py">print(&#x27;&lt;a&gt;&#x27;)</code></pre>', out)
 
     def test_file_links_become_pills_and_http_links_stay_links(self):
         out = fmt.gfm_to_html("[a.py](file:///tmp/a.py) [site](https://example.com/?q=1&r=2)")
@@ -180,6 +183,57 @@ class Notify(unittest.TestCase):
     def test_missing_config_is_exit_2(self):
         with mock.patch.dict("os.environ", {}, clear=True):
             self.assertEqual(notify.main(["--env-file", "/nonexistent", "hi"]), 2)
+
+
+class ModernUiAndSystem(unittest.TestCase):
+    def test_persistent_dock_and_styled_buttons(self):
+        self.assertEqual(len(bot_mod.DOCK_LAYOUT), 3)
+        self.assertTrue(all(len(row) == 2 for row in bot_mod.DOCK_LAYOUT))
+        self.assertTrue(bot_mod.MAIN_KEYBOARD.is_persistent)
+        self.assertTrue(bot_mod.MAIN_KEYBOARD.resize_keyboard)
+
+        b_styled = bot_mod._ibtn("OK", callback_data="x", style=bot_mod.STYLE_SUCCESS)
+        self.assertEqual(b_styled.style, bot_mod.STYLE_SUCCESS)
+        b_copy = bot_mod._ibtn("Copy", copy_text="abc-123")
+        self.assertEqual(b_copy.copy_text.text, "abc-123")
+
+    def test_gauges_expandable_and_age(self):
+        self.assertEqual(fmt.progress_bar(0, width=5), "▱▱▱▱▱ 0%")
+        self.assertEqual(fmt.progress_bar(100, width=5), "▰▰▰▰▰ 100%")
+        self.assertEqual(fmt.progress_bar(1, width=10), "▰▱▱▱▱▱▱▱▱▱ 1%")
+        self.assertIn("<blockquote expandable><b>A &amp; B</b>\nline</blockquote>", fmt.expandable("A & B", "line"))
+        self.assertEqual(fmt.fmt_age(90061), "1d 1h")
+
+    def test_system_metrics_and_app_builds(self):
+        host, board = sysinfo.detect_host()
+        self.assertTrue(bool(host))
+        self.assertTrue(bool(board))
+        s = Settings.from_env({"TELEGRAM_BOT_TOKEN": "123:abc", "TELEGRAM_ALLOWED_USERS": "42"})
+        app = bot_mod.build_application(s)
+        self.assertGreaterEqual(len(app.handlers[0]), 12)
+
+
+class DocsLinks(unittest.TestCase):
+    root = Path(__file__).resolve().parent.parent
+
+    def test_relative_markdown_links_resolve(self):
+        link_re = re.compile(r"\[[^\]]+\]\(([^)#]+)(?:#[^)]*)?\)")
+        md_files = [
+            self.root / "README.md",
+            self.root / "CONTRIBUTING.md",
+            self.root / "CHANGELOG.md",
+            self.root / "SECURITY.md",
+            self.root / "docs" / "setup.md",
+            self.root / "docs" / "architecture.md",
+        ]
+        for md in md_files:
+            self.assertTrue(md.exists(), f"Missing doc: {md}")
+            text = md.read_text(encoding="utf-8")
+            for target in link_re.findall(text):
+                if target.startswith(("http://", "https://", "mailto:")) or "../../security/" in target:
+                    continue
+                resolved = (md.parent / target).resolve()
+                self.assertTrue(resolved.exists(), f"Broken link in {md.name}: {target}")
 
 
 if __name__ == "__main__":

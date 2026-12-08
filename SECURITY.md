@@ -1,11 +1,23 @@
-# Security policy
+# Security Policy
 
-This bridge can drive an agent that runs commands on your machine, so security reports are taken seriously.
+Because `agy-telegram.bridge` relays instructions to an agent that can execute tools on your host, security vulnerabilities are treated with high priority.
 
-**Please do not open a public issue for vulnerabilities.** Use GitHub's
-[private vulnerability reporting](../../security/advisories/new) on this repository instead.
+## Supported Versions
 
-In scope: authorization bypasses, leaking of the bot token or CSRF token, and anything that lets a
-non-allow-listed Telegram user reach the agent. Only the latest release on `main` is supported.
+| Version | Supported |
+| :--- | :--- |
+| Latest `main` (`0.2.x`) | Yes |
+| Older releases | No |
 
-See the "Security model" section of the [README](README.md) for the intended guarantees.
+## Reporting a Vulnerability
+
+**Do not open a public GitHub issue for security bugs.**
+
+Report vulnerabilities privately through GitHub's [Private Vulnerability Reporting](../../security/advisories/new) page on this repository. Include reproduction steps, affected files, and the impact if known.
+
+### In Scope
+- Authorization bypasses (messages or callbacks from non-allowlisted users or group chats reaching the agent).
+- Exposure of `TELEGRAM_BOT_TOKEN`, `ANTIGRAVITY_CSRF_TOKEN`, or host credentials in logs, replies, or child process environments.
+- Unintended privilege escalation or project isolation breaks.
+
+See the [Security](README.md#security) section of the README and [docs/architecture.md](docs/architecture.md) for the intended security model.

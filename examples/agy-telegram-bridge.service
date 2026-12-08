@@ -1,12 +1,12 @@
 [Unit]
-Description=Antigravity Telegram bridge
-# Adjust to the name of the unit that runs `agy remote-control serve` (see AGY_DAEMON_UNIT).
+Description=Antigravity Telegram Bridge
+# Update if your Antigravity daemon unit has a different name (see AGY_DAEMON_UNIT).
 After=antigravity-cli-daemon.service
 Wants=antigravity-cli-daemon.service
 
 [Service]
 Type=simple
-# Secrets live here, not in the unit: TELEGRAM_BOT_TOKEN, TELEGRAM_ALLOWED_USERS (see examples/env.example).
+# Credentials live in EnvironmentFile, never in this unit (see examples/env.example).
 EnvironmentFile=%h/.config/agy-telegram-bridge/env
 Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 ExecStart=%h/.local/share/agy-telegram-bridge/venv/bin/agy-telegram-bridge
@@ -18,7 +18,7 @@ Nice=5
 MemoryHigh=384M
 MemoryMax=512M
 
-# Sandboxing (the bridge only needs $HOME, loopback HTTP, and the `systemctl --user`/`ss` helpers).
+# Process sandboxing
 NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectSystem=full

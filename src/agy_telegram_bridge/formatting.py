@@ -1,4 +1,4 @@
-"""Pure text helpers: GFM → Telegram HTML, chunking, button directives, tool-step labels."""
+"""Pure text helpers: GFM → Telegram HTML, chunking, gauges, blockquotes, button directives, tool-step labels."""
 
 from __future__ import annotations
 
@@ -14,6 +14,31 @@ CHUNK_LIMIT = 3800
 ButtonRows = List[List[Tuple[str, str]]]  # rows of (label, text sent to the agent when tapped)
 
 
+def progress_bar(pct: float, width: int = 10) -> str:
+    """Compact Unicode resource gauge (e.g. ``▰▰▰▰▱▱▱▱▱▱ 40%``)."""
+    clamped = max(0.0, min(100.0, float(pct)))
+    filled = int(round((clamped / 100.0) * width))
+    if clamped > 0 and filled == 0:
+        filled = 1
+    return f"{'▰' * filled}{'▱' * (width - filled)} {clamped:.0f}%"
+
+
+def expandable(title: str, body: str) -> str:
+    """Native Telegram expandable blockquote for dense secondary details."""
+    return f"<blockquote expandable><b>{html.escape(title)}</b>\n{body}</blockquote>"
+
+
+def fmt_age(seconds: float) -> str:
+    sec = max(0, int(seconds))
+    if sec < 60:
+        return f"{sec}s"
+    if sec < 3600:
+        return f"{sec // 60}m"
+    if sec < 86400:
+        return f"{sec // 3600}h {(sec % 3600) // 60}m"
+    return f"{sec // 86400}d {(sec % 86400) // 3600}h"
+
+
 def gfm_to_html(text: str) -> str:
     """Convert GitHub-flavoured Markdown into the HTML subset Telegram accepts.
 
@@ -26,12 +51,12 @@ def gfm_to_html(text: str) -> str:
         stash.append(fragment)
         return f"\x00TG{len(stash) - 1}\x00"
 
-    out = re.sub(
-        r"```[^\n`]*\n(.*?)```",
-        lambda m: keep(f"<pre><code>{html.escape(m.group(1).strip(chr(10)))}</code></pre>"),
-        text,
-        flags=re.DOTALL,
-    )
+    def fenced(m: re.Match) -> str:
+        lang = re.sub(r"[^A-Za-z0-9_+-]", "", m.group(1).strip())
+        cls = f' class="language-{lang}"' if lang else ""
+        return keep(f"<pre><code{cls}>{html.escape(m.group(2).strip(chr(10)))}</code></pre>")
+
+    out = re.sub(r"```([^\n`]*)\n(.*?)```", fenced, text, flags=re.DOTALL)
     out = re.sub(r"`([^`\n]+)`", lambda m: keep(f"<code>{html.escape(m.group(1))}</code>"), out)
 
     def link(m: re.Match) -> str:

@@ -4,18 +4,31 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agy-telegram-bridge"
-version = "0.1.0"
-description = "Lightweight bridge connecting a headless Antigravity agent with Telegram."
+version = "0.2.0"
+description = "Control a headless Antigravity AI agent from Telegram."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
-dependencies = ["python-telegram-bot>=22,<23"]
+keywords = ["telegram", "telegram-bot", "antigravity", "ai-agent", "systemd", "linux"]
+dependencies = ["python-telegram-bot>=22.7,<23"]
 classifiers = [
-  "Programming Language :: Python :: 3",
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Intended Audience :: System Administrators",
   "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
   "Topic :: Communications :: Chat",
 ]
+
+[project.urls]
+Homepage = "https://github.com/dmeert/agy-telegram.bridge"
+Repository = "https://github.com/dmeert/agy-telegram.bridge"
+Issues = "https://github.com/dmeert/agy-telegram.bridge/issues"
+Changelog = "https://github.com/dmeert/agy-telegram.bridge/blob/main/CHANGELOG.md"
 
 [project.scripts]
 agy-telegram-bridge = "agy_telegram_bridge.bot:main"

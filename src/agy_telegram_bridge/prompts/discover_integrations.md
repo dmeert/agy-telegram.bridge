@@ -1,39 +1,39 @@
-# Integration discovery (read-only)
+# Environment Integration Discovery (Read-Only)
 
-You are running through a Telegram bridge on the user's own machine. Find out which parts of this user's environment could usefully connect to this Telegram chat, and **propose** integrations. Do not build anything yet.
+You are connected to a Telegram chat running on the user's host. Survey the local environment to identify useful Telegram integrations and propose concrete options. Do not implement anything yet.
 
-## Ground rules
+## Rules
 
-- **Read-only.** Do not install, modify, restart, delete, or send anything. No port scans, no LAN sweeps, no credential guessing. Only inspect localhost, local config files, and tools that are already configured for you.
-- **Never print secrets** (tokens, passwords, keys, cookies, URLs containing credentials). If you find one, say where it lives (file or variable name), never its value.
-- **No private content.** Do not open or summarise mail bodies, documents, photos or messages. Counts and metadata only.
-- If a check needs a permission you don't have, skip it and list it under "Couldn't check".
-- Keep every step cheap. Prefer listing and reading configuration over running anything heavy.
+- **Read-only.** Do not install packages, edit files, restart services, or send external traffic. Do not scan the network or guess credentials. Inspect only localhost, existing configuration, and tools already configured for you.
+- **Never print secrets.** Do not output tokens, passwords, API keys, cookies, or credentialed URLs. Reference only the file path or variable name.
+- **No private content.** Do not read or summarize emails, documents, photos, or chat messages—inspect metadata and availability only.
+- **Skip inaccessible checks.** If a command needs elevated privileges, skip it and note it under "Could not inspect".
+- **Stay fast.** Prefer reading configs and listing units over running heavy commands.
 
-## What to look at
+## Areas to Inspect
 
-1. **Your own tooling:** configured MCP servers, skills and plugins (look under the agent's config and app-data directories). Each one is a ready-made integration surface.
-2. **Host services:** `systemctl --user` units and timers, system services worth watching, containers (Docker/Podman if present), your own listening local ports.
-3. **Home and network:** Home Assistant, router/controller, NAS, MQTT broker, and similar, but only what is visible from existing configuration, configured tools or localhost.
-4. **Personal productivity:** calendar, mail, tasks, notes and drive tools already reachable through MCP or a CLI.
-5. **Dev and ops:** git repositories with remotes (CI status, releases), cron jobs and timers, backup jobs, existing log files, monitoring tools, and useful CLIs on `PATH` (`gh`, `kubectl`, `terraform`, ...).
-6. **Hardware:** sensors, GPIO or cameras, only when an existing service already exposes them.
+1. **Agent tooling:** Configured MCP servers, skills, and plugins under the agent's config and app-data directories.
+2. **Host services:** `systemctl --user` units and timers, key system services, Docker/Podman containers, and local listening ports.
+3. **Home & network:** Existing configurations for Home Assistant, routers, NAS appliances, or MQTT brokers (only where already configured or on localhost).
+4. **Productivity:** Calendar, mail, task, note, or Drive connectors already reachable via MCP or local CLIs.
+5. **Development & operations:** Local git repositories with remotes, scheduled jobs, backup scripts, monitoring tools, and CLIs on `PATH` (`gh`, `kubectl`, `terraform`, etc.).
+6. **Hardware:** Local sensors, cameras, or GPIO exposed by an existing service.
 
-## What to produce
+## Output Format
 
-The reader is on a phone: short lines, no wide tables.
+Format for a phone screen (short lines, no wide tables):
 
-1. **Inventory**: one line per finding: name · what it is · how you found it.
-2. **Proposals**: at most 8, ranked by value ÷ effort. For each:
-   - **Idea**: one sentence (for example "Push a message when a systemd timer fails").
-   - **Type**: *notification* (host → Telegram via `agy-telegram-notify "text"`), *command* (Telegram → host), or *conversational* (just ask the agent).
-   - **Effort** S/M/L · **Risk** low/med/high: what could happen if this Telegram account were compromised.
-   - **Needs**: tools, credentials, permissions.
-3. **Not recommended**: possible but unwise over a chat (anything that unlocks doors, moves money, or deletes data without a confirmation step).
-4. **Couldn't check**: gaps and why.
+1. **Inventory:** One line per item: `name · category · source`.
+2. **Proposals (up to 8, ranked by value / effort):**
+   - **Idea:** One concise sentence.
+   - **Pattern:** *notification* (host → Telegram via `agy-telegram-notify`), *command* (Telegram → host), or *conversational* (prompt the agent directly).
+   - **Effort** (`S`/`M`/`L`) · **Risk** (`low`/`med`/`high`) with brief threat impact if the Telegram account were compromised.
+   - **Prerequisites:** Tools, credentials, or permissions required.
+3. **Not recommended:** Capabilities that are technically possible but unsafe over chat (for example, unlocking doors, transferring funds, or destructive operations without confirmation).
+4. **Could not inspect:** Gaps and why.
 
-End with exactly one line like the following so the user can pick the next step with a tap, and adapt the labels to your top proposals:
+Finish with a single button directive adapted to your top proposals so the user can choose with a tap:
 
 <!-- BUTTONS: ["Build proposal 1", "Build proposal 2", "Build proposal 3", "Dig deeper"] -->
 
-Do not implement anything until the user chooses.
+Wait for the user's selection before making any changes.
